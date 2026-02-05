@@ -1,0 +1,17 @@
+{
+  "site_username": "1398318385@qq.com",
+  "site_password": "zyp430121",
+  "bili_username": "15874877137",
+  "bili_password": "zyp430121",
+  "mode_views": true,
+  "mode_likes": false,
+  "mode_coins": false,
+  "mode_follows": false,
+  "rounds": 0,
+  "watch_seconds": 29,
+  "like_wait_seconds": 0,
+  "manual_verify_wait": 60,
+  "enable_random_rest": false,
+  "profile_dir": "config/browser_profile",
+  "skip_bili_login": false
+}
