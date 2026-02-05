@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sys
 import time
+import time
 from datetime import datetime
 from pathlib import Path
 from threading import Event
@@ -30,6 +31,7 @@ from PySide6.QtWidgets import (
 
 from huzhu_app.config import AppConfig, load_config, save_config
 from huzhu_app.engine import AutomationEngine, EngineOptions
+from huzhu_app.license import verify_license, verify_license_online
 
 
 CONFIG_PATH = Path("config/app_config.json")
@@ -106,10 +108,24 @@ class MainWindow(QMainWindow):
         self.bili_user = QLineEdit()
         self.bili_pwd = QLineEdit()
         self.bili_pwd.setEchoMode(QLineEdit.Password)
+        self.license_key = QLineEdit()
+        self.license_key.setEchoMode(QLineEdit.Password)
+        self.license_show = QCheckBox("显示")
+        self.license_check_url = QLineEdit()
+        license_row = QWidget()
+        license_row_layout = QHBoxLayout(license_row)
+        license_row_layout.setContentsMargins(0, 0, 0, 0)
+        license_row_layout.addWidget(self.license_key, 1)
+        license_row_layout.addWidget(self.license_show)
         account_form.addRow("点点网账号", self.site_user)
         account_form.addRow("点点网密码", self.site_pwd)
         account_form.addRow("B站账号", self.bili_user)
         account_form.addRow("B站密码", self.bili_pwd)
+        account_form.addRow("授权密钥", license_row)
+        account_form.addRow("在线校验URL", self.license_check_url)
+        self.license_status = QLabel("授权状态：未校验")
+        self.license_status.setWordWrap(True)
+        account_form.addRow("授权状态", self.license_status)
 
         mode_box = QGroupBox("任务与参数")
         mode_grid = QGridLayout(mode_box)
@@ -224,12 +240,19 @@ class MainWindow(QMainWindow):
         self.btn_stop.clicked.connect(self.stop_worker)
         self.btn_save.clicked.connect(self.save_current_config)
         self.btn_export_log.clicked.connect(self.export_logs)
+        self.license_show.toggled.connect(self._toggle_license_echo)
+        self.license_key.textChanged.connect(self._update_license_status)
+        self.license_key.editingFinished.connect(self._save_config_quiet)
+        self.license_check_url.editingFinished.connect(self._save_config_quiet)
 
     def _load_from_config(self, cfg: AppConfig) -> None:
         self.site_user.setText(cfg.site_username)
         self.site_pwd.setText(cfg.site_password)
         self.bili_user.setText(cfg.bili_username)
         self.bili_pwd.setText(cfg.bili_password)
+        self.license_key.setText(cfg.license_key)
+        self.license_check_url.setText(cfg.license_check_url)
+        self._update_license_status()
         self.mode_views.setChecked(cfg.mode_views)
         self.mode_likes.setChecked(cfg.mode_likes)
         self.mode_coins.setChecked(cfg.mode_coins)
@@ -247,6 +270,8 @@ class MainWindow(QMainWindow):
             site_password=self.site_pwd.text().strip(),
             bili_username=self.bili_user.text().strip(),
             bili_password=self.bili_pwd.text().strip(),
+            license_key=self.license_key.text().strip(),
+            license_check_url=self.license_check_url.text().strip(),
             mode_views=self.mode_views.isChecked(),
             mode_likes=self.mode_likes.isChecked(),
             mode_coins=self.mode_coins.isChecked(),
@@ -262,6 +287,29 @@ class MainWindow(QMainWindow):
     def _append_log(self, text: str) -> None:
         ts = datetime.now().strftime("%H:%M:%S")
         self.log_view.appendPlainText(f"[{ts}] {text}")
+
+    def _save_config_quiet(self) -> None:
+        cfg = self._to_config()
+        save_config(CONFIG_PATH, cfg)
+
+    def _toggle_license_echo(self, checked: bool) -> None:
+        self.license_key.setEchoMode(QLineEdit.Normal if checked else QLineEdit.Password)
+
+    def _update_license_status(self, *_args, exp_ts: int | None = None) -> None:
+        key = self.license_key.text().strip()
+        if not key:
+            self.license_status.setText("授权状态：未填写")
+            return
+        if exp_ts is None:
+            ok, exp_ts, reason = verify_license(key)
+        else:
+            ok, _, reason = True, exp_ts, ""
+        if not ok:
+            self.license_status.setText(f"授权状态：无效（{reason}）")
+            return
+        remaining_days = max(0, int((exp_ts - time.time()) // 86400))
+        expires_at = datetime.fromtimestamp(exp_ts).strftime("%Y-%m-%d %H:%M:%S")
+        self.license_status.setText(f"授权状态：有效，剩余 {remaining_days} 天（到期 {expires_at}）")
 
     def _update_stats(self, stats: dict) -> None:
         total = stats.get("total", {})
@@ -349,12 +397,26 @@ class MainWindow(QMainWindow):
         if not (cfg.mode_views or cfg.mode_likes or cfg.mode_coins or cfg.mode_follows):
             QMessageBox.warning(self, "提示", "请至少勾选一个任务类型。")
             return
+        ok, exp_ts, reason = verify_license(cfg.license_key)
+        if not ok:
+            QMessageBox.warning(self, "授权无效", f"授权密钥无效或过期：{reason}")
+            return
+        if cfg.license_check_url:
+            ok_online, exp_online, reason_online = verify_license_online(cfg.license_key, cfg.license_check_url)
+            if not ok_online:
+                QMessageBox.warning(self, "授权无效", f"在线校验失败：{reason_online}")
+                return
+            if exp_online > 0:
+                exp_ts = exp_online
+        self._update_license_status(exp_ts=exp_ts)
         save_config(CONFIG_PATH, cfg)
         options = EngineOptions(
             site_username=cfg.site_username,
             site_password=cfg.site_password,
             bili_username=cfg.bili_username,
             bili_password=cfg.bili_password,
+            license_key=cfg.license_key,
+            license_check_url=cfg.license_check_url,
             mode_views=cfg.mode_views,
             mode_likes=cfg.mode_likes,
             mode_coins=cfg.mode_coins,

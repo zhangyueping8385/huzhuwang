@@ -7,6 +7,7 @@ import random
 import shutil
 import time
 import sys
+from datetime import datetime
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event
@@ -17,6 +18,7 @@ from DrissionPage import ChromiumOptions, ChromiumPage
 from DrissionPage.errors import NoRectError
 
 from huzhu_app.rules import load_rules
+from huzhu_app.license import verify_license, verify_license_online
 
 LogCallback = Callable[[str], None]
 StatsCallback = Callable[[dict], None]
@@ -28,6 +30,8 @@ class EngineOptions:
     site_password: str
     bili_username: str
     bili_password: str
+    license_key: str = ""
+    license_check_url: str = ""
     mode_views: bool = True
     mode_likes: bool = True
     mode_coins: bool = True
@@ -172,6 +176,7 @@ class AutomationEngine:
         self.stats = self._new_stats()
         self._emit_stats()
         try:
+            self._check_license()
             self.page = self._auto_login()
             if self.options.mode_views:
                 self._enter_task_page("求观看区", "/earn-views")
@@ -192,6 +197,23 @@ class AutomationEngine:
             if self.page:
                 self.page.quit()
                 self.page = None
+
+    def _check_license(self) -> None:
+        ok, exp_ts, reason = verify_license(self.options.license_key)
+        if not ok:
+            raise RuntimeError(f"授权无效：{reason}")
+        if self.options.license_check_url:
+            ok_online, exp_online, reason_online = verify_license_online(
+                self.options.license_key,
+                self.options.license_check_url,
+            )
+            if not ok_online:
+                raise RuntimeError(f"在线校验失败：{reason_online}")
+            if exp_online > 0:
+                exp_ts = exp_online
+        expires_at = datetime.fromtimestamp(exp_ts).strftime("%Y-%m-%d %H:%M:%S")
+        remaining_days = max(0, int((exp_ts - time.time()) // 86400))
+        self.log(f"授权有效期至 {expires_at}，剩余约 {remaining_days} 天。")
 
     def _co(self) -> ChromiumOptions:
         co = ChromiumOptions()

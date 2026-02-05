@@ -23,6 +23,7 @@
 └─ huzhu_app/
    ├─ __init__.py
    ├─ config.py                   # 配置模型与读写
+   ├─ license.py                  # 授权密钥生成/校验
    ├─ engine.py                   # 自动化核心（可供 GUI/CLI 调用）
    └─ gui.py                      # PySide6 GUI 原型
 ```

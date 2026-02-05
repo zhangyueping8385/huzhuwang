@@ -11,6 +11,8 @@ class AppConfig:
     site_password: str = "zyp430121"
     bili_username: str = "15874877137"
     bili_password: str = "zyp430121"
+    license_key: str = ""
+    license_check_url: str = ""
     mode_views: bool = True
     mode_likes: bool = True
     mode_coins: bool = True
