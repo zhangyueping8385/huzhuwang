@@ -1,0 +1,793 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>点点网 - 永久免费的分享发现平台</title>
+  <link rel="shortcut icon" href="/static/image/favicon.ico">
+  <script src="https://fastly.jsdelivr.net/npm/jquery@2.1.4/dist/jquery.min.js"></script>
+  <script>
+    window.jQuery || document.write('<script src="static/js/jquery.min-2.1.4.js"><\/script>')
+  </script>
+
+  <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.0.0/css/all.min.css" type="text/css" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #4361ee;
+      --primary-dark: #3a0ca3;
+      --primary-light: #4895ef;
+      --secondary: #f72585;
+      --accent: #4cc9f0;
+      --gradient: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      --gradient-secondary: linear-gradient(135deg, #f72585 0%, #b5179e 100%);
+      --light: #f8f9fa;
+      --light-bg: #f0f7ff;
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --dark: #212529;
+      --text: #2b2d42;
+      --text-light: #8d99ae;
+      --card-shadow: 0 12px 30px rgba(67, 97, 238, 0.15);
+      --transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    body {
+      background: var(--light-bg);
+      color: var(--text);
+      line-height: 1.7;
+      transition: opacity ease-in 0.2s;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 10% 20%, rgba(72, 149, 239, 0.08) 0%, transparent 20%),
+        radial-gradient(circle at 90% 80%, rgba(247, 37, 133, 0.08) 0%, transparent 20%);
+      z-index: -2;
+    }
+
+    body[unresolved] {
+      opacity: 0;
+      display: block;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* 导航栏样式 */
+    .navbar {
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+      height: 80px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid rgba(67, 97, 238, 0.1);
+    }
+
+    .navbar-container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      text-decoration: none;
+    }
+
+    .logo img {
+      width: 50px;
+      height: 44px;
+      transition: var(--transition);
+    }
+
+    .logo:hover img {
+      transform: rotate(10deg);
+    }
+
+    .logo-text {
+      color: var(--primary-dark);
+      font-size: 26px;
+      font-weight: 700;
+      font-family: 'Poppins', sans-serif;
+      letter-spacing: 0.5px;
+      position: relative;
+    }
+
+    .logo-text::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: var(--gradient);
+      border-radius: 3px;
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform 0.4s ease;
+    }
+
+    .logo:hover .logo-text::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+
+    .auth-buttons {
+      display: flex;
+      gap: 20px;
+    }
+
+    .auth-button {
+      display: inline-block;
+      padding: 12px 30px;
+      border-radius: 50px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: var(--transition);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .signup-btn {
+      background: var(--gradient-secondary);
+      color: white;
+    }
+
+    .signup-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(247, 37, 133, 0.3);
+    }
+
+    .login-btn {
+      background: transparent;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+    }
+
+    .login-btn:hover {
+      background: rgba(67, 97, 238, 0.1);
+      transform: translateY(-3px);
+    }
+
+    /* 主内容区 */
+    .main-container {
+      max-width: 1000px;
+      margin: 100px auto 10px;
+      padding: 0 10px;
+    }
+
+    /* 注册卡片 */
+    .signup-card {
+      background: var(--card-bg);
+      padding: 10px;
+      margin: 10px auto;
+      box-shadow: var(--card-shadow);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(67, 97, 238, 0.1);
+      max-width: 500px;
+      border-radius: 20px;
+    }
+
+    .signup-card::before {
+      content: "";
+      position: absolute;
+      top: -100px;
+      right: -100px;
+      width: 300px;
+      height: 300px;
+      background: var(--gradient);
+      border-radius: 50%;
+      opacity: 0.08;
+      z-index: 0;
+    }
+
+    .signup-card::after {
+      content: "";
+      position: absolute;
+      bottom: -80px;
+      left: -80px;
+      width: 200px;
+      height: 200px;
+      background: var(--gradient-secondary);
+      border-radius: 50%;
+      opacity: 0.06;
+      z-index: 0;
+    }
+
+    .signup-header {
+      text-align: center;
+      margin-bottom: 0px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .signup-header h2 {
+      font-size: 2.0rem;
+      color: var(--primary-dark);
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+
+    .signup-header p {
+      color: var(--text-light);
+      font-size: 1.0rem;
+    }
+
+    /* 表单样式 */
+    .signup-form {
+      position: relative;
+      z-index: 1;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+      position: relative;
+    }
+
+    .form-group label {
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+    }
+
+    .form-group label i {
+      margin-right: 10px;
+      color: var(--primary);
+      width: 20px;
+      text-align: center;
+    }
+
+    .input-with-icon {
+      position: relative;
+    }
+
+    .input-with-icon i {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-light);
+      z-index: 2;
+    }
+
+    .back-to-login {
+      text-align: center;
+      margin-top: 25px;
+      font-size: 0.95rem;
+      color: var(--text-light);
+    }
+
+    .back-to-login a {
+      color: var(--primary);
+      text-decoration: none;
+      transition: var(--transition);
+      font-weight: 600;
+    }
+
+    .back-to-login a:hover {
+      text-decoration: underline;
+    }
+
+    .form-control {
+      width: 80%;
+      padding: 15px 15px 15px 45px;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: var(--transition);
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary-light);
+      box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+    }
+
+    .submit-btn {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      background: var(--gradient);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      margin-top: 20px;
+      position: relative;
+      overflow: hidden;
+      z-index: 1;
+      box-shadow: 0 8px 25px rgba(67, 97, 238, 0.3);
+    }
+
+    .submit-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      transform: translateX(-100%);
+      transition: transform 0.5s ease;
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px rgba(67, 97, 238, 0.4);
+    }
+
+    .submit-btn:hover::before {
+      transform: translateX(100%);
+    }
+
+    /* 顶部横幅 */
+    .hero {
+      background: var(--card-bg);
+      border-radius: 25px;
+      padding: 40px;
+      margin-bottom: 20px;
+      box-shadow: var(--card-shadow);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(67, 97, 238, 0.1);
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: -100px;
+      right: -100px;
+      width: 300px;
+      height: 300px;
+      background: var(--gradient);
+      border-radius: 50%;
+      opacity: 0.08;
+      z-index: 0;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      bottom: -80px;
+      left: -80px;
+      width: 200px;
+      height: 200px;
+      background: var(--gradient-secondary);
+      border-radius: 50%;
+      opacity: 0.06;
+      z-index: 0;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero h1 {
+      font-size: 1.5rem;
+      margin-bottom: 15px;
+      color: var(--primary-dark);
+      font-family: 'Poppins', sans-serif;
+      line-height: 1.2;
+    }
+
+    .hero p {
+      font-size: 1.3rem;
+      max-width: 800px;
+      margin: 0 auto 40px;
+      color: var(--text);
+      position: relative;
+      z-index: 1;
+    }
+
+    .highlight {
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 700;
+    }
+
+    .red-highlight {
+      color: var(--secondary);
+      font-weight: 700;
+      position: relative;
+      display: inline-block;
+    }
+
+    .red-highlight::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      left: 0;
+      width: 100%;
+      height: 6px;
+      background: rgba(247, 37, 133, 0.2);
+      z-index: -1;
+    }
+
+    .cta-button {
+      display: inline-block;
+      background: var(--gradient);
+      color: white;
+      padding: 16px 50px;
+      border-radius: 50px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: var(--transition);
+      box-shadow: 0 8px 25px rgba(67, 97, 238, 0.3);
+      position: relative;
+      z-index: 1;
+      border: none;
+      cursor: pointer;
+      font-family: 'Poppins', sans-serif;
+      letter-spacing: 0.5px;
+      overflow: hidden;
+    }
+
+    .cta-button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      transform: translateX(-100%);
+      transition: transform 0.5s ease;
+    }
+
+    .cta-button:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 30px rgba(67, 97, 238, 0.4);
+    }
+
+    .cta-button:hover::before {
+      transform: translateX(100%);
+    }
+
+    /* 特点部分 */
+    .features-section {
+      background: var(--card-bg);
+      border-radius: 25px;
+      padding: 20px;
+      margin: 20px 0;
+      box-shadow: var(--card-shadow);
+      border: 1px solid rgba(67, 97, 238, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .features-section::before {
+      content: '';
+      position: absolute;
+      top: -100px;
+      right: -100px;
+      width: 300px;
+      height: 300px;
+      background: var(--gradient);
+      border-radius: 50%;
+      opacity: 0.05;
+      z-index: 0;
+    }
+
+    .features-title {
+      text-align: center;
+      font-size: 2.2rem;
+      margin-bottom: 40px;
+      color: var(--primary-dark);
+      position: relative;
+      z-index: 1;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 30px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 25px;
+      border-radius: 18px;
+      transition: var(--transition);
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(5px);
+    }
+
+    .feature-item:hover {
+      background: rgba(67, 97, 238, 0.03);
+      transform: translateY(-5px);
+    }
+
+    .feature-content h3 {
+      font-size: 1.4rem;
+      margin-bottom: 12px;
+      color: var(--primary-dark);
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .feature-content p {
+      color: var(--text-light);
+      line-height: 1.8;
+    }
+
+    /* 页脚 */
+    .footer {
+      background: var(--primary-dark);
+      color: white;
+      padding: 5px 0 5px;
+      margin-top: 60px;
+      text-align: center;
+      position: relative;
+    }
+
+    .footer::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 5px;
+      background: var(--gradient);
+    }
+
+    .footer-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 30px;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 35px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+
+    .footer-link {
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+      transition: var(--transition);
+      font-size: 1.1rem;
+      position: relative;
+      padding-bottom: 5px;
+    }
+
+    .footer-link::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: white;
+      transition: width 0.3s ease;
+    }
+
+    .footer-link:hover {
+      color: white;
+    }
+
+    .footer-link:hover::after {
+      width: 100%;
+    }
+
+    .copyright a {
+      color: rgba(255, 255, 255, 0.8);
+      text-decoration: none;
+      transition: var(--transition);
+    }
+
+    .copyright a:hover {
+      color: white;
+      text-decoration: underline;
+    }
+
+    /* 响应式设计 */
+    @media (max-width: 992px) {
+      .hero {
+        padding: 20px 20px;
+      }
+
+      .features-section {
+        padding: 20px 20px;
+      }
+
+      .hero h1 {
+        font-size: 2.6rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .navbar {
+        height: 70px;
+      }
+
+      .logo-text {
+        font-size: 22px;
+      }
+
+      .hero h1 {
+        font-size: 2.2rem;
+      }
+
+      .hero p {
+        font-size: 1.15rem;
+      }
+
+      .auth-button {
+        padding: 10px 22px;
+        font-size: 14px;
+      }
+
+      .section-title {
+        font-size: 2.2rem;
+      }
+    }
+
+    @media (max-width: 576px) {
+      .navbar-container {
+        padding: 0 20px;
+      }
+
+      .hero {
+        padding: 40px 20px;
+      }
+
+      .features-section {
+        padding: 20px 20px;
+      }
+
+      .hero h1 {
+        font-size: 1.9rem;
+      }
+
+      .logo-text {
+        font-size: 20px;
+      }
+
+      .auth-buttons {
+        gap: 12px;
+      }
+
+      .auth-button {
+        padding: 8px 18px;
+      }
+
+      .cta-button {
+        padding: 14px 40px;
+        font-size: 1.1rem;
+      }
+
+      .service-card {
+        padding: 30px 20px;
+      }
+    }
+
+    /* 动画效果 */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animated {
+      animation: fadeInUp 0.8s ease forwards;
+      opacity: 0;
+    }
+
+    @keyframes floating {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-15px); }
+      100% { transform: translateY(0px); }
+    }
+  </style>
+</head>
+<body>
+  <!-- 导航栏 -->
+  <nav class="navbar">
+    <div class="navbar-container">
+      <a href="/index" class="logo">
+        <img src="/static/picture/uu50.svg" alt="点点网">
+        <span class="logo-text">点点网</span>
+      </a>
+
+      <div class="auth-buttons">
+        <a href="/signup" class="auth-button signup-btn">注册</a>
+        <a href="/login" class="auth-button login-btn">登录</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <div class="main-container">
+
+<!-- 顶部横幅 -->
+<section class="hero animated">
+  <p>
+    点点网是一个简单而且<span class="red-highlight">完全免费</span>的内容分享平台，您可以添加要分享的<span class="red-highlight">任意网站内容</span>，它可以帮助您发现潜在的用户群。
+  </p>
+  <a href="/guest" class="cta-button">以游客身份访问</a>
+</section>
+
+<!-- 特点部分 -->
+<section class="features-section animated delay-3">
+  <h2 class="features-title">为什么选择点点网</h2>
+
+  <div class="features-grid">
+    <div class="feature-item">
+      <div class="feature-content">
+        <h3><i class="fas fa-hand-holding"></i> 简单易用</h3>
+        <p>您只需关注或浏览您感兴趣的内容！本站所有内容完全免费使用！</p>
+        <p>我们不会要求您提供帐户密码，谨防受骗。所有浏览/分享均来自跟您一样真实的用户。</p>
+      </div>
+    </div>
+
+    <div class="feature-item">
+      <div class="feature-content">
+        <h3><i class="fas fa-shield-alt"></i> 安全可靠</h3>
+        <p>我们不是一个交换网站。未经您的许可，我们绝不会从您的帐户发布信息。</p>
+        <p>我们有严格的禁止机器人/宏/自动化工具的技术手段。人机验证技术提供：<a href="https://www.vaptcha.com" style="color: var(--primary);">VAPTCHA</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+  </div>
+  <!-- 页脚 -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="">
+        <a>联系邮箱：huzhuwang@163.com</a><br>
+
+        <a href="https://beian.miit.gov.cn/" target="_blank" class="footer-link" style="color: rgba(255, 255, 255, 0.7);"> 京ICP备2023005380号-3  </a>
+
+        <a href="/terms" class="footer-link">  服务条款</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
